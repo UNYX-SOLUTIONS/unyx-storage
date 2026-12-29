@@ -1,0 +1,20 @@
+{
+  "name": "unyx-storage",
+  "version": "0.1.0",
+  "private": true,
+  "description": "UNYX Storage - Plataforma privada de almacenamiento y optimización de archivos",
+  "packageManager": "pnpm@12.30.1",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "scripts": {
+    "dev:api": "pnpm --filter @unyx/shared build && pnpm --filter @unyx/storage-sdk build && pnpm --filter @unyx/api dev",
+    "dev:web": "pnpm --filter @unyx/shared build && pnpm --filter @unyx/web dev",
+    "build": "pnpm -r build",
+    "typecheck": "pnpm -r --if-present typecheck",
+    "test": "pnpm -r --if-present test",
+    "infra:init-buckets": "node infrastructure/scripts/init-buckets.mjs",
+    "infra:start": "powershell -ExecutionPolicy Bypass -File infrastructure/scripts/start.ps1",
+    "infra:stop": "powershell -ExecutionPolicy Bypass -File infrastructure/scripts/stop.ps1"
+  }
+}
