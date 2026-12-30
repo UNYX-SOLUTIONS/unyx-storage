@@ -1,0 +1,10 @@
+run_id,scenario,api_pid,samples,initial_rss_mb,peak_rss_mb,post_rss_mb,peak_rss_delta_mb,peak_working_set_mb,cpu_percent_peak,cpu_percent_mean_sampled,temp_files_peak,temp_bytes_peak,post_temp_files,heap_used_mb,external_memory_mb,note
+s07-20261229-151422-a82482,matrix,14840,986,126.72,147.78,112.82,21.06,161.16,112.4,12.31,1,2943335,0,,,RSS/CPU vía psutil; heap/external V8 no expuestos por la API
+s07-20261229-151422-a82482,processing_benchmark,14840,43,112.82,132.85,108.97,20.03,161.16,126.2,80.92,1,10468991,0,,,RSS/CPU vía psutil; heap/external V8 no expuestos por la API
+s07-20261229-151422-a82482,concurrency_1,14840,5,109.85,126.03,110.46,16.18,161.16,83.1,47.22,1,5432278,0,,,RSS/CPU vía psutil; heap/external V8 no expuestos por la API
+s07-20261229-151422-a82482,concurrency_2,14840,4,110.46,144.32,114.21,33.86,161.16,175.1,129.3,2,10864556,0,,,RSS/CPU vía psutil; heap/external V8 no expuestos por la API
+s07-20261229-151422-a82482,concurrency_5,14840,15,114.21,151.21,117.76,37.0,161.16,243.3,93.11,3,16296834,0,,,RSS/CPU vía psutil; heap/external V8 no expuestos por la API
+s07-20261229-151422-a82482,concurrency_10,14840,16,117.76,158.37,108.96,40.61,165.66,252.9,156.96,10,54322780,0,,,RSS/CPU vía psutil; heap/external V8 no expuestos por la API
+s07-20261229-151422-a82482,concurrency_15,14840,18,108.96,161.86,103.72,52.9,165.74,233.5,176.98,15,79836470,0,,,RSS/CPU vía psutil; heap/external V8 no expuestos por la API
+s07-20261229-151422-a82482,baseline_idle,14840,8,103.72,103.72,103.72,0.0,165.74,0.0,0.0,0,0,0,,,RSS/CPU vía psutil; heap/external V8 no expuestos por la API
+s07-20261229-151422-a82482,post_idle,14840,13,103.72,103.72,103.72,0.0,165.74,0.0,0.0,0,0,0,,,RSS/CPU vía psutil; heap/external V8 no expuestos por la API

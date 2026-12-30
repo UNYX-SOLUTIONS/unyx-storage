@@ -1,0 +1,308 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  SUPER_ADMIN
+  ADMIN
+  VIEWER
+}
+
+enum UserStatus {
+  ACTIVE
+  DISABLED
+}
+
+enum ProjectStatus {
+  ACTIVE
+  SUSPENDED
+  ARCHIVED
+}
+
+enum ProjectMemberRole {
+  OWNER
+  MANAGER
+  READER
+}
+
+enum ApiKeyStatus {
+  ACTIVE
+  REVOKED
+}
+
+enum StorageVisibility {
+  PRIVATE
+  PUBLIC
+}
+
+enum AuditActorType {
+  USER
+  API_KEY
+  SYSTEM
+}
+
+enum AuditOutcome {
+  SUCCESS
+  FAILURE
+}
+
+enum StoredFileStatus {
+  PENDING
+  READY
+  FAILED
+  DELETING
+  DELETED
+}
+
+enum FileVariantType {
+  ORIGINAL
+  OPTIMIZED
+  THUMBNAIL
+  PREVIEW
+}
+
+enum OptimizationStatus {
+  NOT_REQUIRED
+  OPTIMIZED
+  SKIPPED_NO_BENEFIT
+  FALLBACK_ORIGINAL
+  FAILED
+}
+
+enum PrimaryRepresentationType {
+  ORIGINAL
+  OPTIMIZED
+}
+
+enum RetentionPolicy {
+  OPTIMIZED_ONLY
+  KEEP_ORIGINAL
+  ORIGINAL_ONLY
+}
+
+model SystemSetting {
+  key       String   @id
+  value     Json
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("system_settings")
+}
+
+model User {
+  id                String    @id @default(uuid()) @db.Uuid
+  email             String    @unique
+  name              String
+  passwordHash      String    @map("password_hash")
+  role              UserRole  @default(VIEWER)
+  status            UserStatus @default(ACTIVE)
+  tokenVersion      Int       @default(0) @map("token_version")
+  lastLoginAt       DateTime? @map("last_login_at")
+  passwordChangedAt DateTime? @map("password_changed_at")
+  createdAt         DateTime  @default(now()) @map("created_at")
+  updatedAt         DateTime  @updatedAt @map("updated_at")
+
+  memberships      ProjectMember[]
+  refreshSessions  RefreshSession[]
+  createdApiKeys   ApiKey[]        @relation("ApiKeyCreatedBy")
+  createdStoredFiles StoredFile[]  @relation("StoredFileCreatedByUser")
+  auditLogs        AuditLog[]      @relation("AuditActorUser")
+
+  @@index([role])
+  @@index([status])
+  @@map("users")
+}
+
+model Project {
+  id                 String            @id @default(uuid()) @db.Uuid
+  name               String
+  slug               String            @unique
+  description        String?
+  status             ProjectStatus     @default(ACTIVE)
+  storagePrefix      String            @unique @map("storage_prefix")
+  storageQuotaBytes  BigInt?           @map("storage_quota_bytes")
+  maxFileSizeBytes   BigInt            @map("max_file_size_bytes")
+  allowedMimeTypes   String[]          @map("allowed_mime_types")
+  defaultVisibility  StorageVisibility @default(PRIVATE) @map("default_visibility")
+  createdAt          DateTime          @default(now()) @map("created_at")
+  updatedAt          DateTime          @updatedAt @map("updated_at")
+  archivedAt         DateTime?         @map("archived_at")
+
+  members    ProjectMember[]
+  apiKeys    ApiKey[]
+  storedFiles StoredFile[]
+  auditLogs  AuditLog[]
+
+  @@index([status])
+  @@map("projects")
+}
+
+model ProjectMember {
+  id        String            @id @default(uuid()) @db.Uuid
+  projectId String            @map("project_id") @db.Uuid
+  userId    String            @map("user_id") @db.Uuid
+  role      ProjectMemberRole
+  createdAt DateTime          @default(now()) @map("created_at")
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, userId])
+  @@index([userId])
+  @@map("project_members")
+}
+
+model ApiKey {
+  id            String       @id @default(uuid()) @db.Uuid
+  projectId     String       @map("project_id") @db.Uuid
+  name          String
+  keyPrefix     String       @unique @map("key_prefix")
+  keyHash       String       @map("key_hash")
+  scopes        String[]     @default([])
+  status        ApiKeyStatus @default(ACTIVE)
+  expiresAt     DateTime?    @map("expires_at")
+  lastUsedAt    DateTime?    @map("last_used_at")
+  createdBy     String       @map("created_by") @db.Uuid
+  rotatedFromId String?      @map("rotated_from_id") @db.Uuid
+  createdAt     DateTime     @default(now()) @map("created_at")
+  revokedAt     DateTime?    @map("revoked_at")
+
+  project            Project      @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  createdByUser      User         @relation("ApiKeyCreatedBy", fields: [createdBy], references: [id])
+  rotatedFrom        ApiKey?      @relation("ApiKeyRotation", fields: [rotatedFromId], references: [id], onDelete: SetNull)
+  rotations          ApiKey[]     @relation("ApiKeyRotation")
+  createdStoredFiles StoredFile[] @relation("StoredFileCreatedByApiKey")
+  auditLogs          AuditLog[]   @relation("AuditActorApiKey")
+
+  @@index([projectId, status])
+  @@index([status, expiresAt])
+  @@index([createdBy])
+  @@map("api_keys")
+}
+
+model RefreshSession {
+  id         String    @id @default(uuid()) @db.Uuid
+  userId     String    @map("user_id") @db.Uuid
+  tokenHash  String    @unique @map("token_hash")
+  expiresAt  DateTime  @map("expires_at")
+  revokedAt  DateTime? @map("revoked_at")
+  lastUsedAt DateTime? @map("last_used_at")
+  createdAt  DateTime  @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("refresh_sessions")
+}
+
+model AuditLog {
+  id           String         @id @default(uuid()) @db.Uuid
+  actorType    AuditActorType @map("actor_type")
+  actorUserId  String?        @map("actor_user_id") @db.Uuid
+  actorApiKeyId String?       @map("actor_api_key_id") @db.Uuid
+  projectId    String?        @map("project_id") @db.Uuid
+  action       String
+  resourceType String         @map("resource_type")
+  resourceId   String?        @map("resource_id")
+  outcome      AuditOutcome
+  requestId    String?        @map("request_id")
+  metadata     Json?
+  createdAt    DateTime       @default(now()) @map("created_at")
+
+  actorUser  User?    @relation("AuditActorUser", fields: [actorUserId], references: [id], onDelete: SetNull)
+  actorApiKey ApiKey? @relation("AuditActorApiKey", fields: [actorApiKeyId], references: [id], onDelete: SetNull)
+  project    Project? @relation(fields: [projectId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@index([projectId, createdAt])
+  @@index([actorUserId, createdAt])
+  @@index([actorApiKeyId, createdAt])
+  @@index([action, createdAt])
+  @@index([outcome, createdAt])
+  @@map("audit_logs")
+}
+
+/// Fuente de verdad del objeto principal almacenado (ORIGINAL u OPTIMIZED).
+/// Las representaciones adicionales (original retenido, miniaturas) viven en
+/// FileVariant y nunca duplican el objeto principal.
+model StoredFile {
+  id                     String                     @id @default(uuid()) @db.Uuid
+  projectId              String                     @map("project_id") @db.Uuid
+  originalFilename       String                     @map("original_filename")
+  originalMimeType       String                     @map("original_mime_type")
+  originalExtension      String                     @map("original_extension")
+  mimeType               String                     @map("mime_type")
+  extension              String
+  originalSizeBytes      BigInt                     @map("original_size_bytes")
+  storedSizeBytes        BigInt                     @default(0) @map("stored_size_bytes")
+  storedPhysicalBytes    BigInt                     @default(0) @map("stored_physical_bytes")
+  originalSha256         String                     @map("original_sha256")
+  storedSha256           String?                    @map("stored_sha256")
+  originalWidth          Int?                       @map("original_width")
+  originalHeight         Int?                       @map("original_height")
+  storedWidth            Int?                       @map("stored_width")
+  storedHeight           Int?                       @map("stored_height")
+  originalRetained       Boolean                    @default(true) @map("original_retained")
+  optimizationProfile    String                     @default("original") @map("optimization_profile")
+  retentionPolicy        RetentionPolicy            @default(ORIGINAL_ONLY) @map("retention_policy")
+  primaryRepresentation  PrimaryRepresentationType  @default(ORIGINAL) @map("primary_representation")
+  optimizationStatus     OptimizationStatus         @default(NOT_REQUIRED) @map("optimization_status")
+  optimizationError      String?                    @map("optimization_error")
+  processingTimeMs       Int?                       @map("processing_time_ms")
+  storageProvider        String                     @map("storage_provider")
+  bucket                 String
+  objectKey              String                     @unique @map("object_key")
+  category               String
+  externalModule         String?                    @map("external_module")
+  externalEntityType     String?                    @map("external_entity_type")
+  externalEntityId       String?                    @map("external_entity_id")
+  metadata               Json?
+  status                 StoredFileStatus           @default(PENDING)
+  visibility             StorageVisibility         @default(PRIVATE)
+  idempotencyKey         String?                    @map("idempotency_key")
+  createdByUserId        String?                    @map("created_by_user_id") @db.Uuid
+  createdByApiKeyId      String?                    @map("created_by_api_key_id") @db.Uuid
+  createdAt              DateTime                   @default(now()) @map("created_at")
+  updatedAt              DateTime                   @updatedAt @map("updated_at")
+  deletedAt              DateTime?                  @map("deleted_at")
+
+  project       Project       @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  createdByUser User?         @relation("StoredFileCreatedByUser", fields: [createdByUserId], references: [id], onDelete: SetNull)
+  createdByApiKey ApiKey?     @relation("StoredFileCreatedByApiKey", fields: [createdByApiKeyId], references: [id], onDelete: SetNull)
+  variants      FileVariant[]
+
+  @@unique([projectId, idempotencyKey])
+  @@index([projectId, status])
+  @@index([projectId, createdAt])
+  @@index([projectId, category])
+  @@index([projectId, mimeType])
+  @@index([projectId, optimizationStatus])
+  @@index([projectId, externalModule, externalEntityType, externalEntityId])
+  @@index([projectId, originalSha256])
+  @@map("stored_files")
+}
+
+model FileVariant {
+  id          String          @id @default(uuid()) @db.Uuid
+  fileId      String          @map("file_id") @db.Uuid
+  variantType FileVariantType @map("variant_type")
+  mimeType    String          @map("mime_type")
+  objectKey   String          @unique @map("object_key")
+  sizeBytes   BigInt          @map("size_bytes")
+  sha256      String
+  width       Int?
+  height      Int?
+  quality     Int?
+  createdAt   DateTime        @default(now()) @map("created_at")
+
+  file StoredFile @relation(fields: [fileId], references: [id], onDelete: Cascade)
+
+  @@index([fileId])
+  @@map("file_variants")
+}

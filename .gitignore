@@ -14,6 +14,7 @@ next-env.d.ts
 .env
 .env.*
 !.env.example
+!.env.production.example
 
 # Logs
 *.log
@@ -31,3 +32,21 @@ Thumbs.db
 # Tests
 tests/fixtures/*
 !tests/fixtures/.gitkeep
+
+# Python / notebooks
+notebooks/.venv/
+.venv/
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+
+# S07 datasets (media local no versionada; solo READMEs)
+notebooks/datasets/*
+!notebooks/datasets/README.md
+!notebooks/datasets/altosa
+notebooks/datasets/altosa/*
+!notebooks/datasets/altosa/README.md
+
+# S07: artefactos visuales y binarios de benchmark se regeneran con el notebook
+notebooks/results/s07/visuals/
+notebooks/results/s07/benchmark_inputs/

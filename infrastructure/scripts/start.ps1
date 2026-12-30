@@ -14,7 +14,7 @@ if (-not (Get-Command docker -ErrorAction SilentlyContinue)) {
 
 if (-not (Test-Path -LiteralPath (Join-Path $root ".env"))) {
     Copy-Item -LiteralPath (Join-Path $root ".env.example") -Destination (Join-Path $root ".env")
-    Write-Host "Se creó .env a partir de .env.example. Revisa las credenciales locales."
+    Write-Host "Se creó .env a partir de .env.example. Completa las credenciales y revisa los valores locales."
 }
 
 if ($NoBuild) {
@@ -31,9 +31,6 @@ Write-Host ""
 Write-Host "UNYX Storage iniciado. Servicios:"
 & docker compose ps
 Write-Host ""
-Write-Host "Web:        http://localhost:3000"
 Write-Host "API:        http://localhost:4000"
 Write-Host "Swagger:    http://localhost:4000/docs"
-Write-Host "RustFS S3:  http://localhost:9000"
-Write-Host "RustFS UI:  http://localhost:9001"
 Write-Host "PostgreSQL: localhost:5433"

@@ -8,12 +8,15 @@
     "node": ">=24.0.0"
   },
   "scripts": {
-    "dev:api": "pnpm --filter @unyx/shared build && pnpm --filter @unyx/storage-sdk build && pnpm --filter @unyx/api dev",
+    "dev:api": "pnpm --filter @unyx/shared build && pnpm --filter @unyx/api dev",
     "dev:web": "pnpm --filter @unyx/shared build && pnpm --filter @unyx/web dev",
-    "build": "pnpm -r build",
-    "typecheck": "pnpm -r --if-present typecheck",
-    "test": "pnpm -r --if-present test",
-    "infra:init-buckets": "node infrastructure/scripts/init-buckets.mjs",
+    "build": "pnpm --filter @unyx/shared build && pnpm --filter @unyx/api build && pnpm --filter @unyx/web build",
+    "typecheck": "pnpm --filter @unyx/shared typecheck && pnpm --filter @unyx/api typecheck && pnpm --filter @unyx/web typecheck",
+    "test": "pnpm --filter @unyx/api test",
+    "db:generate": "pnpm --filter @unyx/api prisma:generate",
+    "db:migrate:deploy": "pnpm --filter @unyx/api prisma:deploy",
+    "db:migrate:dev": "pnpm --filter @unyx/api prisma:migrate:dev",
+    "db:status": "pnpm --filter @unyx/api prisma:status",
     "infra:start": "powershell -ExecutionPolicy Bypass -File infrastructure/scripts/start.ps1",
     "infra:stop": "powershell -ExecutionPolicy Bypass -File infrastructure/scripts/stop.ps1"
   }

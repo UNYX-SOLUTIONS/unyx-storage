@@ -1,0 +1,6 @@
+run_id,size_label,input_bytes,width,height,repetitions,successes,failures,request_ms_min,request_ms_median,request_ms_mean,request_ms_max,request_ms_p95,server_processing_ms_median,server_processing_ms_mean,preview_download_ms_median,total_e2e_ms_median,total_e2e_ms_max,transfer_overhead_estimate_ms_median,p95_note,optimized_bytes_median,reduction_percent_median
+s07-20261229-151422-a82482,500KB,522754,1600,1200,3,3,0,398.728,439.597,436.402,470.882,,395.0,392.333,9.059,448.656,480.519,44.597,muestra < 20; P95 no representativo,420278.0,19.6
+s07-20261229-151422-a82482,1MB,998235,2000,1400,3,3,0,618.026,684.694,802.326,1104.257,,647.0,742.667,29.101,713.795,1139.299,37.694,muestra < 20; P95 no representativo,520872.0,47.82
+s07-20261229-151422-a82482,3MB,2949194,3000,2000,3,3,0,716.324,855.471,810.145,858.64,,734.0,724.0,11.569,867.04,871.092,79.64,muestra < 20; P95 no representativo,309020.0,89.52
+s07-20261229-151422-a82482,5MB,5432278,3600,2400,3,3,0,787.803,956.562,922.151,1022.088,,888.0,834.667,14.487,973.144,1034.987,80.088,muestra < 20; P95 no representativo,253244.0,95.34
+s07-20261229-151422-a82482,10MB,10468991,4000,3000,3,3,0,979.394,1144.954,1111.57,1210.362,,958.0,945.0,24.013,1168.967,1236.024,168.362,muestra < 20; P95 no representativo,243120.0,97.68

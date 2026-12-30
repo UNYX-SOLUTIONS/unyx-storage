@@ -11,7 +11,7 @@ fi
 
 if [ ! -f .env ]; then
   cp .env.example .env
-  echo "Se creó .env a partir de .env.example. Revisa las credenciales locales."
+  echo "Se creó .env a partir de .env.example. Completa las credenciales y revisa los valores locales."
 fi
 
 if [ "${1:-}" = "--no-build" ]; then

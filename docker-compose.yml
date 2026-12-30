@@ -1,35 +1,13 @@
 name: unyx-storage
 
-x-api-build: &api-build
-  context: .
-  dockerfile: infrastructure/docker/api.Dockerfile
-
-x-api-environment: &api-environment
-  NODE_ENV: production
-  HOST: 0.0.0.0
-  PORT: 4000
-  LOG_LEVEL: ${LOG_LEVEL:-info}
-  DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@unyx-storage-db:5432/${POSTGRES_DB}?schema=public
-  DATABASE_POOL_MAX: ${DATABASE_POOL_MAX:-5}
-  S3_ENDPOINT: http://unyx-storage-s3:9000
-  S3_REGION: ${S3_REGION:-us-east-1}
-  S3_ACCESS_KEY: ${S3_ACCESS_KEY:?S3_ACCESS_KEY is required}
-  S3_SECRET_KEY: ${S3_SECRET_KEY:?S3_SECRET_KEY is required}
-  S3_BUCKET: ${S3_BUCKET:-unyx-storage}
-  S3_FORCE_PATH_STYLE: "true"
-  CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000}
-  RATE_LIMIT_MAX: ${RATE_LIMIT_MAX:-300}
-  RATE_LIMIT_WINDOW_MS: ${RATE_LIMIT_WINDOW_MS:-60000}
-  READINESS_TIMEOUT_MS: ${READINESS_TIMEOUT_MS:-3000}
-
 services:
   unyx-storage-db:
-    image: postgres:17-alpine
+    image: postgres:16-alpine
     restart: unless-stopped
     environment:
+      POSTGRES_DB: ${POSTGRES_DB:?POSTGRES_DB is required}
       POSTGRES_USER: ${POSTGRES_USER:?POSTGRES_USER is required}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
-      POSTGRES_DB: ${POSTGRES_DB:?POSTGRES_DB is required}
     ports:
       - "127.0.0.1:${POSTGRES_PORT:-5433}:5432"
     volumes:
@@ -43,68 +21,57 @@ services:
       retries: 12
       start_period: 10s
 
-  unyx-storage-s3:
-    image: rustfs/rustfs:1.1.0
-    restart: unless-stopped
-    environment:
-      RUSTFS_VOLUMES: /data
-      RUSTFS_ADDRESS: 0.0.0.0:9000
-      RUSTFS_CONSOLE_ADDRESS: 0.0.0.0:9001
-      RUSTFS_CONSOLE_ENABLE: "true"
-      RUSTFS_ACCESS_KEY: ${S3_ACCESS_KEY:?S3_ACCESS_KEY is required}
-      RUSTFS_SECRET_KEY: ${S3_SECRET_KEY:?S3_SECRET_KEY is required}
-      RUSTFS_ADMIN_LEGACY_ON_S3: "false"
-      RUSTFS_CONSOLE_S3_ENDPOINT: http://127.0.0.1:9000
-      RUSTFS_CONSOLE_STS_ENDPOINT: http://127.0.0.1:9000
-      RUSTFS_OBS_LOGGER_LEVEL: ${S3_LOG_LEVEL:-info}
-    ports:
-      - "127.0.0.1:${S3_PORT:-9000}:9000"
-      - "127.0.0.1:${S3_CONSOLE_PORT:-9001}:9001"
-    volumes:
-      - s3data:/data
-    networks:
-      - unyx-storage-net
-    security_opt:
-      - no-new-privileges:true
-    healthcheck:
-      test:
-        [
-          "CMD-SHELL",
-          "curl -fsS --max-time 5 http://127.0.0.1:9000/health/ready > /dev/null",
-        ]
-      interval: 10s
-      timeout: 6s
-      retries: 12
-      start_period: 20s
-
-  unyx-storage-init:
-    build: *api-build
-    image: unyx-storage-api:local
-    restart: "no"
-    entrypoint: ["node"]
-    command: ["infrastructure/scripts/init-buckets.mjs"]
-    environment: *api-environment
-    depends_on:
-      unyx-storage-s3:
-        condition: service_healthy
-    networks:
-      - unyx-storage-net
-
   unyx-storage-api:
-    build: *api-build
+    build:
+      context: .
+      dockerfile: infrastructure/docker/api.Dockerfile
     image: unyx-storage-api:local
     restart: unless-stopped
     init: true
-    environment: *api-environment
+    environment:
+      NODE_ENV: ${NODE_ENV:-development}
+      API_HOST: 0.0.0.0
+      API_PORT: 4000
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@unyx-storage-db:5432/${POSTGRES_DB}?schema=public
+      STORAGE_PROVIDER: ${STORAGE_PROVIDER:-r2}
+      R2_ACCOUNT_ID: ${R2_ACCOUNT_ID:-}
+      R2_ENDPOINT: ${R2_ENDPOINT:-}
+      R2_REGION: ${R2_REGION:-auto}
+      R2_ACCESS_KEY_ID: ${R2_ACCESS_KEY_ID:-}
+      R2_SECRET_ACCESS_KEY: ${R2_SECRET_ACCESS_KEY:-}
+      R2_BUCKET_NAME: ${R2_BUCKET_NAME:-unyx-storage-dev}
+      MAX_UPLOAD_SIZE_MB: ${MAX_UPLOAD_SIZE_MB:-25}
+      MAX_IMAGE_PIXELS: ${MAX_IMAGE_PIXELS:-40000000}
+      MAX_PROCESSING_CONCURRENCY: ${MAX_PROCESSING_CONCURRENCY:-2}
+      SIGNED_URL_EXPIRATION_SECONDS: ${SIGNED_URL_EXPIRATION_SECONDS:-300}
+      OPTIMIZATION_MIN_SAVING_PERCENT: ${OPTIMIZATION_MIN_SAVING_PERCENT:-5}
+      OPTIMIZATION_TIMEOUT_SECONDS: ${OPTIMIZATION_TIMEOUT_SECONDS:-30}
+      MAX_PROCESSING_QUEUE: ${MAX_PROCESSING_QUEUE:-10}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000}
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
+      JWT_ISSUER: ${JWT_ISSUER:-unyx-storage}
+      JWT_AUDIENCE: ${JWT_AUDIENCE:-unyx-storage-admin}
+      JWT_ACCESS_TTL_SECONDS: ${JWT_ACCESS_TTL_SECONDS:-900}
+      REFRESH_TOKEN_TTL_SECONDS: ${REFRESH_TOKEN_TTL_SECONDS:-604800}
+      API_KEY_HASH_SECRET: ${API_KEY_HASH_SECRET:?API_KEY_HASH_SECRET is required}
+      AUTH_LOGIN_RATE_LIMIT: ${AUTH_LOGIN_RATE_LIMIT:-5}
+      AUTH_LOGIN_RATE_WINDOW_SECONDS: ${AUTH_LOGIN_RATE_WINDOW_SECONDS:-60}
+      AUTH_REFRESH_RATE_LIMIT: ${AUTH_REFRESH_RATE_LIMIT:-30}
+      AUTH_REFRESH_RATE_WINDOW_SECONDS: ${AUTH_REFRESH_RATE_WINDOW_SECONDS:-60}
+      ADMIN_RATE_LIMIT: ${ADMIN_RATE_LIMIT:-300}
+      ADMIN_RATE_WINDOW_SECONDS: ${ADMIN_RATE_WINDOW_SECONDS:-60}
+      API_RATE_LIMIT: ${API_RATE_LIMIT:-120}
+      API_RATE_WINDOW_SECONDS: ${API_RATE_WINDOW_SECONDS:-60}
+      RATE_LIMIT_MAX: ${RATE_LIMIT_MAX:-300}
+      RATE_LIMIT_WINDOW_MS: ${RATE_LIMIT_WINDOW_MS:-60000}
+      READINESS_TIMEOUT_MS: ${READINESS_TIMEOUT_MS:-3000}
+      READINESS_CACHE_TTL_MS: ${READINESS_CACHE_TTL_MS:-5000}
     ports:
       - "127.0.0.1:${API_PORT:-4000}:4000"
     depends_on:
       unyx-storage-db:
         condition: service_healthy
-      unyx-storage-s3:
-        condition: service_healthy
-      unyx-storage-init:
-        condition: service_completed_successfully
     networks:
       - unyx-storage-net
     security_opt:
@@ -120,40 +87,6 @@ services:
       interval: 10s
       timeout: 5s
       retries: 6
-      start_period: 10s
-
-  unyx-storage-web:
-    build:
-      context: .
-      dockerfile: infrastructure/docker/web.Dockerfile
-      args:
-        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:4000}
-    image: unyx-storage-web:local
-    restart: unless-stopped
-    init: true
-    environment:
-      NODE_ENV: production
-      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:4000}
-    ports:
-      - "127.0.0.1:${WEB_PORT:-3000}:3000"
-    depends_on:
-      unyx-storage-api:
-        condition: service_healthy
-    networks:
-      - unyx-storage-net
-    security_opt:
-      - no-new-privileges:true
-    healthcheck:
-      test:
-        [
-          "CMD",
-          "node",
-          "-e",
-          "fetch('http://127.0.0.1:3000/').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
-        ]
-      interval: 10s
-      timeout: 5s
-      retries: 6
       start_period: 15s
 
 networks:
@@ -162,4 +95,3 @@ networks:
 
 volumes:
   pgdata:
-  s3data:

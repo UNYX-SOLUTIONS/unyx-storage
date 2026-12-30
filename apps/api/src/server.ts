@@ -22,9 +22,9 @@ process.once("SIGINT", () => shutdown("SIGINT"));
 process.once("SIGTERM", () => shutdown("SIGTERM"));
 
 try {
-  await app.listen({ host: config.host, port: config.port });
+  await app.listen({ host: config.apiHost, port: config.apiPort });
   app.log.info(
-    { host: config.host, port: config.port },
+    { host: config.apiHost, port: config.apiPort },
     "UNYX Storage API listening",
   );
 } catch (error) {

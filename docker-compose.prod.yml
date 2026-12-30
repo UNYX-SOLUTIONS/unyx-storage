@@ -1,0 +1,183 @@
+# =========================================================
+# UNYX Storage — Docker Compose de PRODUCCIÓN
+# Base: API + Panel. La base de datos se elige con:
+#   Modalidad A (PostgreSQL existente): solo este archivo + DATABASE_URL.
+#   Modalidad B (PostgreSQL dedicado): añadir -f docker-compose.prod.db.yml.
+# No publicar puertos internos; acceso únicamente vía Traefik.
+# Ver docs/DEPLOYMENT.md y docs/PRODUCTION_RUNBOOK.md.
+# =========================================================
+
+name: unyx-storage
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  unyx-storage-api:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/api.Dockerfile
+    image: unyx-storage-api:${UNYX_STORAGE_IMAGE_TAG:-latest}
+    container_name: unyx-storage-api
+    restart: unless-stopped
+    init: true
+    stop_grace_period: 30s
+    environment:
+      NODE_ENV: production
+      TZ: ${TZ:-America/Guayaquil}
+      API_HOST: 0.0.0.0
+      API_PORT: 4000
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      DATABASE_URL: ${DATABASE_URL:-}
+      STORAGE_PROVIDER: r2
+      R2_ACCOUNT_ID: ${R2_ACCOUNT_ID:-}
+      R2_ENDPOINT: ${R2_ENDPOINT:-}
+      R2_REGION: ${R2_REGION:-auto}
+      R2_ACCESS_KEY_ID: ${R2_ACCESS_KEY_ID:?Define R2_ACCESS_KEY_ID en .env.production}
+      R2_SECRET_ACCESS_KEY: ${R2_SECRET_ACCESS_KEY:?Define R2_SECRET_ACCESS_KEY en .env.production}
+      R2_BUCKET_NAME: ${R2_BUCKET_NAME:-unyx-storage-prod}
+      UPLOAD_TEMP_DIR: /app/tmp
+      JWT_SECRET: ${JWT_SECRET:?Define JWT_SECRET en .env.production}
+      JWT_ISSUER: ${JWT_ISSUER:-unyx-storage}
+      JWT_AUDIENCE: ${JWT_AUDIENCE:-unyx-storage-admin}
+      JWT_ACCESS_TTL_SECONDS: ${JWT_ACCESS_TTL_SECONDS:-900}
+      REFRESH_TOKEN_TTL_SECONDS: ${REFRESH_TOKEN_TTL_SECONDS:-604800}
+      API_KEY_HASH_SECRET: ${API_KEY_HASH_SECRET:?Define API_KEY_HASH_SECRET en .env.production}
+      CORS_ORIGINS: ${CORS_ORIGINS:-https://storage.unyxsolutions.com}
+      TRUST_PROXY: ${TRUST_PROXY:-false}
+      SWAGGER_ENABLED: ${SWAGGER_ENABLED:-false}
+      AUTH_LOGIN_RATE_LIMIT: ${AUTH_LOGIN_RATE_LIMIT:-5}
+      AUTH_LOGIN_RATE_WINDOW_SECONDS: ${AUTH_LOGIN_RATE_WINDOW_SECONDS:-60}
+      AUTH_REFRESH_RATE_LIMIT: ${AUTH_REFRESH_RATE_LIMIT:-30}
+      AUTH_REFRESH_RATE_WINDOW_SECONDS: ${AUTH_REFRESH_RATE_WINDOW_SECONDS:-60}
+      ADMIN_RATE_LIMIT: ${ADMIN_RATE_LIMIT:-300}
+      ADMIN_RATE_WINDOW_SECONDS: ${ADMIN_RATE_WINDOW_SECONDS:-60}
+      API_RATE_LIMIT: ${API_RATE_LIMIT:-120}
+      API_RATE_WINDOW_SECONDS: ${API_RATE_WINDOW_SECONDS:-60}
+      RATE_LIMIT_MAX: ${RATE_LIMIT_MAX:-300}
+      RATE_LIMIT_WINDOW_MS: ${RATE_LIMIT_WINDOW_MS:-60000}
+      MAX_UPLOAD_SIZE_MB: ${MAX_UPLOAD_SIZE_MB:-25}
+      MAX_IMAGE_PIXELS: ${MAX_IMAGE_PIXELS:-40000000}
+      MAX_PROCESSING_CONCURRENCY: ${MAX_PROCESSING_CONCURRENCY:-2}
+      MAX_PROCESSING_QUEUE: ${MAX_PROCESSING_QUEUE:-10}
+      OPTIMIZATION_MIN_SAVING_PERCENT: ${OPTIMIZATION_MIN_SAVING_PERCENT:-5}
+      OPTIMIZATION_TIMEOUT_SECONDS: ${OPTIMIZATION_TIMEOUT_SECONDS:-30}
+      SIGNED_URL_EXPIRATION_SECONDS: ${SIGNED_URL_EXPIRATION_SECONDS:-300}
+      PREVIEW_STORE_TTL_SECONDS: ${PREVIEW_STORE_TTL_SECONDS:-600}
+      PREVIEW_STORE_MAX_ENTRIES: ${PREVIEW_STORE_MAX_ENTRIES:-20}
+      PREVIEW_STORE_MAX_TOTAL_BYTES: ${PREVIEW_STORE_MAX_TOTAL_BYTES:-134217728}
+      READINESS_TIMEOUT_MS: ${READINESS_TIMEOUT_MS:-3000}
+      READINESS_CACHE_TTL_MS: ${READINESS_CACHE_TTL_MS:-5000}
+    networks:
+      - unyx-storage-back
+      - unyx-storage-front
+      - traefik
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=${TRAEFIK_NETWORK:-traefik}"
+      - "traefik.http.routers.unyx-storage-api.rule=Host(`${API_DOMAIN:-storage-api.unyxsolutions.com}`)"
+      - "traefik.http.routers.unyx-storage-api.entrypoints=${TRAEFIK_ENTRYPOINT:-websecure}"
+      - "traefik.http.routers.unyx-storage-api.tls=true"
+      - "traefik.http.routers.unyx-storage-api.tls.certresolver=${TRAEFIK_CERTRESOLVER:-letsencrypt}"
+      - "traefik.http.routers.unyx-storage-api.middlewares=unyx-storage-api-security@docker"
+      - "traefik.http.services.unyx-storage-api.loadbalancer.server.port=4000"
+      - "traefik.http.middlewares.unyx-storage-api-security.headers.stsSeconds=31536000"
+      - "traefik.http.middlewares.unyx-storage-api-security.headers.stsIncludeSubdomains=true"
+      - "traefik.http.middlewares.unyx-storage-api-security.headers.forceSTSHeader=true"
+      - "traefik.http.middlewares.unyx-storage-api-security.headers.contentTypeNosniff=true"
+      - "traefik.http.middlewares.unyx-storage-api-security.headers.browserXssFilter=true"
+      - "traefik.http.middlewares.unyx-storage-api-security.headers.frameDeny=true"
+      - "traefik.http.middlewares.unyx-storage-api-security.headers.referrerPolicy=strict-origin-when-cross-origin"
+    security_opt:
+      - no-new-privileges:true
+    logging: *default-logging
+    deploy:
+      resources:
+        limits:
+          memory: ${API_MEMORY_LIMIT:-768M}
+          cpus: "${API_CPUS:-2.0}"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:4000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 25s
+
+  unyx-storage-web:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/web.Dockerfile
+    image: unyx-storage-web:${UNYX_STORAGE_IMAGE_TAG:-latest}
+    container_name: unyx-storage-web
+    restart: unless-stopped
+    init: true
+    stop_grace_period: 15s
+    environment:
+      NODE_ENV: production
+      TZ: ${TZ:-America/Guayaquil}
+      PORT: 3000
+      HOSTNAME: 0.0.0.0
+      API_INTERNAL_URL: ${API_INTERNAL_URL:-http://unyx-storage-api:4000}
+      COOKIE_SECURE: "true"
+    depends_on:
+      unyx-storage-api:
+        condition: service_healthy
+    networks:
+      - unyx-storage-front
+      - traefik
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=${TRAEFIK_NETWORK:-traefik}"
+      - "traefik.http.routers.unyx-storage-web.rule=Host(`${APP_DOMAIN:-storage.unyxsolutions.com}`)"
+      - "traefik.http.routers.unyx-storage-web.entrypoints=${TRAEFIK_ENTRYPOINT:-websecure}"
+      - "traefik.http.routers.unyx-storage-web.tls=true"
+      - "traefik.http.routers.unyx-storage-web.tls.certresolver=${TRAEFIK_CERTRESOLVER:-letsencrypt}"
+      - "traefik.http.routers.unyx-storage-web.middlewares=unyx-storage-web-security@docker"
+      - "traefik.http.services.unyx-storage-web.loadbalancer.server.port=3000"
+      - "traefik.http.middlewares.unyx-storage-web-security.headers.stsSeconds=31536000"
+      - "traefik.http.middlewares.unyx-storage-web-security.headers.stsIncludeSubdomains=true"
+      - "traefik.http.middlewares.unyx-storage-web-security.headers.forceSTSHeader=true"
+      - "traefik.http.middlewares.unyx-storage-web-security.headers.contentTypeNosniff=true"
+      - "traefik.http.middlewares.unyx-storage-web-security.headers.browserXssFilter=true"
+      - "traefik.http.middlewares.unyx-storage-web-security.headers.frameDeny=true"
+      - "traefik.http.middlewares.unyx-storage-web-security.headers.referrerPolicy=strict-origin-when-cross-origin"
+    security_opt:
+      - no-new-privileges:true
+    logging: *default-logging
+    deploy:
+      resources:
+        limits:
+          memory: ${WEB_MEMORY_LIMIT:-512M}
+          cpus: "${WEB_CPUS:-1.0}"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3000/login').then(r=>process.exit(r.status<500?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+networks:
+  unyx-storage-front:
+    name: unyx-storage-front
+    driver: bridge
+  unyx-storage-back:
+    name: unyx-storage-back
+    driver: bridge
+  traefik:
+    name: ${TRAEFIK_NETWORK:-traefik}
+    external: true

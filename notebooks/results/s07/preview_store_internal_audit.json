@@ -1,0 +1,67 @@
+{
+  "audited_at": "2026-12-29T19:50:22.773Z",
+  "preview_store_source_defaults": {
+    "ttl_minutes": 10,
+    "max_entries": 20,
+    "max_total_bytes": 134217728,
+    "persistence": "memory_only"
+  },
+  "checks": [
+    {
+      "name": "max_entries_evicts_oldest",
+      "passed": true,
+      "details": {
+        "maxEntriesConfigured": 3,
+        "entriesAfter4": 3,
+        "evictedFirst": true,
+        "newestVisible": true
+      }
+    },
+    {
+      "name": "default_entries_limit_20",
+      "passed": true,
+      "details": {
+        "entriesAfter21": 20,
+        "totalBytes": 2000,
+        "defaultMaxEntries": 20,
+        "defaultMaxTotalBytes": 134217728
+      }
+    },
+    {
+      "name": "max_total_bytes_evicts_and_rejects_oversize",
+      "passed": true,
+      "details": {
+        "firstCreated": true,
+        "secondCreated": true,
+        "tooBigRejected": true,
+        "entries": 1,
+        "totalBytes": 600,
+        "maxTotalBytes": 1000
+      }
+    },
+    {
+      "name": "ttl_expiration_and_cleanup",
+      "passed": true,
+      "details": {
+        "ttlMsConfigured": 1000,
+        "visibleBeforeExpiry": true,
+        "expiredAtBoundary": true,
+        "entriesAfterCleanup": 0
+      }
+    },
+    {
+      "name": "isolation_by_user_project_and_idempotent_remove",
+      "passed": true,
+      "details": {
+        "ownerRead": true,
+        "otherUserRead": true,
+        "otherProjectRead": true,
+        "otherUserRemove": true,
+        "ownerRemove": true,
+        "removeAgain": true,
+        "entriesAfterRemove": 0
+      }
+    }
+  ],
+  "all_passed": true
+}

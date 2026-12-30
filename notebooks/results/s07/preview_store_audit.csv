@@ -1,0 +1,14 @@
+run_id,check,passed,details
+s07-20261229-151422-a82482,max_entries_20_evicts_oldest,true,"creados=21, primero_evicted=True, ultimo_visible=True"
+s07-20261229-151422-a82482,no_r2_persistence_during_21_previews,true,"objetos_prefijo_antes=17, despues=17"
+s07-20261229-151422-a82482,isolation_by_user_creator_only,true,reader_status=404
+s07-20261229-151422-a82482,isolation_by_project,true,other_project_status=404
+s07-20261229-151422-a82482,idempotent_delete_and_removed_not_readable,true,"first_removed={'removed': True}, second_removed={'removed': False}, after_status=404"
+s07-20261229-151422-a82482,previews_lost_after_backend_restart,true,"{""old_pid"": 14840, ""new_pid"": 10088, ""restarted_ok"": true, ""previous_preview_status"": 404, ""post_restart_lab_ok"": true}"
+s07-20261229-151422-a82482,internal_max_entries_evicts_oldest,true,"{""maxEntriesConfigured"": 3, ""entriesAfter4"": 3, ""evictedFirst"": true, ""newestVisible"": true}"
+s07-20261229-151422-a82482,internal_default_entries_limit_20,true,"{""entriesAfter21"": 20, ""totalBytes"": 2000, ""defaultMaxEntries"": 20, ""defaultMaxTotalBytes"": 134217728}"
+s07-20261229-151422-a82482,internal_max_total_bytes_evicts_and_rejects_oversize,true,"{""firstCreated"": true, ""secondCreated"": true, ""tooBigRejected"": true, ""entries"": 1, ""totalBytes"": 600, ""maxTotalBytes"": 1000}"
+s07-20261229-151422-a82482,internal_ttl_expiration_and_cleanup,true,"{""ttlMsConfigured"": 1000, ""visibleBeforeExpiry"": true, ""expiredAtBoundary"": true, ""entriesAfterCleanup"": 0}"
+s07-20261229-151422-a82482,internal_isolation_by_user_project_and_idempotent_remove,true,"{""ownerRead"": true, ""otherUserRead"": true, ""otherProjectRead"": true, ""otherUserRemove"": true, ""ownerRemove"": true, ""removeAgain"": true, ""entriesAfterRemove"": 0}"
+s07-20261229-151422-a82482,source_defaults_ttl_10min_entries20_bytes128mb,true,"{""ttl_minutes"": 10, ""max_entries"": 20, ""max_total_bytes"": 134217728, ""persistence"": ""memory_only""}"
+s07-20261229-151422-a82482,temp_clean_after_preview_audit,true,"{""exists"": true, ""files"": 0, ""bytes"": 0}"

@@ -14,18 +14,37 @@ export async function registerSwagger(
       info: {
         title: "UNYX Storage API",
         description:
-          "API REST del microservicio UNYX Storage. Documentación inicial de la fase S01 (health checks).",
+          "API REST del microservicio UNYX Storage. S04: API de almacenamiento con Cloudflare R2, autenticación por API Key, proyectos, API Keys y auditoría.",
         version: UNYX_STORAGE_VERSION,
       },
       tags: [
-        {
-          name: "System",
-          description: "Endpoints de salud y disponibilidad del servicio",
-        },
+        { name: "System", description: "Salud, disponibilidad e información del servicio" },
+        { name: "Auth", description: "Autenticación administrativa y sesiones" },
+        { name: "Users", description: "Administración de usuarios" },
+        { name: "Projects", description: "Proyectos y miembros" },
+        { name: "API Keys", description: "Gestión de API Keys por proyecto" },
+        { name: "Audit", description: "Registros de auditoría" },
+        { name: "Files", description: "Almacenamiento de archivos (API Key)" },
+        { name: "Storage", description: "Estadísticas de almacenamiento (API Key)" },
+        { name: "Internal Test", description: "Rutas internas solo de pruebas (no producción)" },
       ],
+      components: {
+        securitySchemes: {
+          bearerAuth: {
+            type: "http",
+            scheme: "bearer",
+            bearerFormat: "JWT",
+          },
+          apiKeyAuth: {
+            type: "apiKey",
+            in: "header",
+            name: "X-API-Key",
+          },
+        },
+      },
       servers: [
         {
-          url: `http://localhost:${config.port}`,
+          url: `http://localhost:${config.apiPort}`,
           description: "Entorno local",
         },
       ],
